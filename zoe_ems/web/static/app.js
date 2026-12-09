@@ -375,7 +375,34 @@ function kw(value) {
   return typeof value === "number" ? number.format(Math.round(value / 100) / 10) + " kW" : dash;
 }
 
+// Sơ đồ dòng công suất: lưới (+ mua), PCS (+ xả), tải = lưới + PCS. Mũi tên chạy theo chiều dòng điện.
+function renderFlow(data) {
+  const grid = data.channels?.["meter.p_grid"]?.value;
+  const pcs = data.channels?.["pcs.p_ac"]?.value;
+  const soc = data.channels?.["bms.soc"]?.value;
+  const has = v => typeof v === "number";
+  const load = has(grid) && has(pcs) ? grid + pcs : undefined;
+  const line = (id, value, forward) => {
+    const el = $(id);
+    const on = has(value) && Math.abs(value) >= 100;
+    el.dataset.state = !on ? "idle" : (value > 0) === forward ? "fwd" : "rev";
+  };
+  line("pf-grid", grid, true);    // vẽ từ lưới → nút giữa
+  line("pf-load", load, true);    // nút giữa → tải
+  line("pf-batt", pcs, false);    // nút giữa → pin; xả (+) là chiều ngược
+  $("pf-batt").dataset.tone = has(pcs) && pcs >= 100 ? "dis" : has(pcs) && pcs <= -100 ? "chg" : "";
+  $("pf-grid-v").textContent = kw(grid);
+  $("pf-load-v").textContent = kw(load);
+  $("pf-batt-v").textContent = kw(pcs);
+  $("pf-soc-v").textContent = has(soc) ? Math.round(soc) + "%" : dash;
+  $("pf-soc").style.strokeDasharray = has(soc) ? `${Math.min(100, Math.max(0, soc))} 100` : "0 100";
+  $("pf-soc").dataset.tone = has(soc) && data.limits && (soc <= data.limits.min_soc || soc >= data.limits.max_soc) ? "warn" : "";
+  $("pf-note").textContent = !has(pcs) ? "Chưa có dữ liệu PCS" : pcs >= 100 ? "Pin đang xả, cấp cho tải"
+    : pcs <= -100 ? "Pin đang sạc" : "Pin đang nghỉ";
+}
+
 function renderExtras(data) {
+  renderFlow(data);
   const grid = data.channels?.["meter.p_grid"]?.value;
   write("grid-value", kw(grid), typeof grid === "number" && grid < 0 ? "bad" : "");
   const alarms = data.alarms ?? [];

@@ -55,6 +55,9 @@ button.stop:hover { background: #b91c1c; }
 .conn.on::before { box-shadow: 0 0 0 3px rgba(34,197,94,.3); }
 .pill { letter-spacing: .02em; }
 .toast { box-shadow: 0 10px 30px rgba(0,0,0,.25); border-radius: 10px; }
+.spark { width:100%; height:auto; display:block; } .spark .ax { font-size:11px; fill:#64748b; }
+.legend { display:flex; gap:1rem; font-size:.8rem; color:var(--muted); flex-wrap:wrap; }
+.legend b { display:inline-block; width:1rem; height:.3rem; border-radius:2px; margin-right:.3rem; vertical-align:middle; }
 </style>
 </head>
 <body>
@@ -65,6 +68,38 @@ const $ = id => document.getElementById(id);
 const kw = w => w == null ? "—" : (w / 1000).toFixed(1) + " kW";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const form = {};  // giữ giá trị người dùng đang nhập qua các lần vẽ lại
+const hist = {};  // lịch sử telemetry trên trình duyệt: 120 mẫu × 1,5 s ≈ 3 phút
+const HN = 120;
+function record(sites) {
+  for (const s of sites) {
+    const h = hist[s.name] ||= [];
+    const t = s.t || {};
+    h.push(s.fresh ? { pcs: t.p_ac_w, grid: t.p_grid_w, soc: t.soc } : {});
+    if (h.length > HN) h.shift();
+  }
+}
+function spark(name) {
+  const h = hist[name] || [];
+  const L = 48, R = 592, T = 10, B = 130, x = i => L + (i + HN - h.length) / (HN - 1) * (R - L);
+  const vals = h.flatMap(p => [p.pcs, p.grid]).filter(v => typeof v === "number");
+  const max = Math.max(5000, ...vals.map(Math.abs)) * 1.1, mid = (T + B) / 2;
+  const y = v => mid - v / max * (B - T) / 2, ys = v => B - v / 100 * (B - T);
+  const path = (k, f) => { let d = "", pen = false;
+    h.forEach((p, i) => { if (typeof p[k] !== "number") { pen = false; return; }
+      d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + f(p[k]).toFixed(1); pen = true; }); return d; };
+  const lab = v => (v / 1000).toFixed(0) + " kW";
+  return `<svg class="spark" viewBox="0 0 640 150">
+    <line x1="${L}" x2="${R}" y1="${mid}" y2="${mid}" stroke="#94a3b8"/>
+    <line x1="${L}" x2="${R}" y1="${T}" y2="${T}" stroke="#eef2f7"/><line x1="${L}" x2="${R}" y1="${B}" y2="${B}" stroke="#eef2f7"/>
+    <text x="${L - 6}" y="${T + 4}" class="ax" text-anchor="end">${lab(max)}</text><text x="${L - 6}" y="${mid + 4}" class="ax" text-anchor="end">0</text>
+    <text x="${L - 6}" y="${B + 4}" class="ax" text-anchor="end">${lab(-max)}</text>
+    <text x="${R + 6}" y="${T + 4}" class="ax">100%</text><text x="${R + 6}" y="${B + 4}" class="ax">0%</text>
+    <text x="${L}" y="${B + 16}" class="ax">−3 phút</text><text x="${R}" y="${B + 16}" class="ax" text-anchor="end">bây giờ</text>
+    <path d="${path("soc", ys)}" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <path d="${path("grid", y)}" fill="none" stroke="#64748b" stroke-width="2"/>
+    <path d="${path("pcs", y)}" fill="none" stroke="#16a34a" stroke-width="2.5"/></svg>
+    <div class="legend"><span><b style="background:#16a34a"></b>PCS (+ xả)</span><span><b style="background:#64748b"></b>Lưới (+ mua)</span><span><b style="background:#a78bfa"></b>SOC (trục phải)</span></div>`;
+}
 async function send(site, action, extra = {}) {
   const j = await (await fetch("/api/cmd", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ site, action, ...extra }) })).json();
@@ -95,13 +130,15 @@ function card(s) {
       <button class="stop" onclick="send('${s.name}','stop')">STOP</button>
     </div>
     <div class="muted">${remote ? "" : "Người vận hành tại tủ phải chọn REMOTE thì cloud mới gửi lệnh được. "}${esc(s.last)}</div>
+    ${spark(s.name)}
     <div class="ev"><table>${s.events.map(e => `<tr><td>${e.t}</td><td>${esc(e.kind)}</td><td>${esc(e.detail)}</td></tr>`).join("") || "<tr><td colspan=3 class=muted>Chưa có sự kiện</td></tr>"}</table></div>
   </section>`;
 }
 async function refresh() {
-  if (document.activeElement?.tagName === "INPUT") return;  // không vẽ lại khi đang gõ
   try {
     const S = await (await fetch("/api/state")).json();
+    record(S.sites);
+    if (document.activeElement?.tagName === "INPUT") return;  // không vẽ lại khi đang gõ
     $("conn").className = "conn" + (S.connected ? " on" : ""); $("conn").textContent = S.connected ? "Broker: kết nối" : "Broker: mất";
     $("sites").innerHTML = S.sites.map(card).join("");
   } catch { $("conn").className = "conn"; $("conn").textContent = "Cloud UI không chạy"; }

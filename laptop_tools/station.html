@@ -34,8 +34,8 @@ button.stop { background:#dc2626; border-color:#dc2626; color:#fff; }
 .bar { height:.5rem; background:var(--line); border-radius:999px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--good); }
 .pw { font-size:1.3rem; font-weight:700; } .pw.dis { color:var(--good); } .pw.chg { color:var(--accent); }
 .note { font-size:.8rem; color:var(--warn); min-height:1em; }
-svg { width:100%; height:160px; } .legend { display:flex; gap:1rem; font-size:.8rem; color:var(--muted); flex-wrap:wrap; }
-.legend b { display:inline-block; width:.8rem; height:.25rem; margin-right:.3rem; vertical-align:middle; }
+svg { width:100%; height:auto; display:block; } svg .ax { font-size:11px; fill:#64748b; } svg .zone { font-weight:600; fill:#94a3b8; } .legend { display:flex; gap:1rem; font-size:.8rem; color:var(--muted); flex-wrap:wrap; }
+.legend b { display:inline-block; width:1rem; height:.3rem; border-radius:2px; margin-right:.3rem; vertical-align:middle; }
 :root { --hdr: linear-gradient(90deg,#0f172a,#14532d); }
 /* ---- giao diện mức 1 (chỉ CSS) ---- */
 :root { --shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.06); --ring: 0 0 0 3px rgba(37,99,235,.25); }
@@ -87,7 +87,7 @@ button.stop:hover { background: #b91c1c; }
 
   <section class="card">
     <h2>60 giây gần nhất</h2>
-    <svg id="chart" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+    <svg id="chart" viewBox="0 0 640 210"></svg>
     <div class="legend" id="legend"></div>
   </section>
 </main>
@@ -119,12 +119,28 @@ function cab(c) {
 }
 function chart(h, names) {
   if (!h.length) return;
-  const all = h.flatMap(r => [r.target, ...names.map(n => r[n])]);
-  const max = Math.max(1000, ...all.map(Math.abs)), y = v => 80 - v / max * 75, x = i => i / 59 * 600;
-  const line = (k, col, dash) => `<polyline fill="none" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="6 4"' : ""}
-    points="${h.map((r, i) => x(i + 60 - h.length) + "," + y(r[k])).join(" ")}"/>`;
-  $("chart").innerHTML = `<line x1="0" x2="600" y1="80" y2="80" stroke="#e2e8f0"/>` + line("target", "#0f172a", true) + names.map((n, i) => line(n, COLORS[i % 5])).join("");
-  $("legend").innerHTML = `<span><b style="background:#0f172a"></b>Mục tiêu</span>` + names.map((n, i) => `<span><b style="background:${COLORS[i % 5]}"></b>${n}</span>`).join("") + `<span>trên 0 = xả, dưới 0 = sạc</span>`;
+  const L = 52, R = 632, T = 12, B = 182, N = 60;
+  const all = h.flatMap(r => [r.target, ...names.map(n => r[n])]).filter(v => typeof v === "number");
+  const raw = Math.max(1000, ...all.map(Math.abs));
+  const step = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6].find(s => s * 2 >= raw) || raw / 2;
+  const max = step * 2, mid = (T + B) / 2;
+  const y = v => mid - v / max * (B - T) / 2, x = i => L + i / (N - 1) * (R - L);
+  let g = "";
+  for (const v of [max, step, 0, -step, -max]) {
+    g += `<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#eef2f7" : "#94a3b8"}" ${v ? 'stroke-dasharray="3 4"' : ""}/>`;
+    g += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${(v / 1000).toLocaleString("vi-VN")} kW</text>`;
+  }
+  for (const [i, t] of [[0, "−60 s"], [30, "−30 s"], [59, "bây giờ"]])
+    g += `<text x="${x(i)}" y="${B + 18}" text-anchor="${i ? i === 59 ? "end" : "middle" : "start"}" class="ax">${t}</text>`;
+  g += `<text x="${R}" y="${T + 10}" text-anchor="end" class="ax zone">xả ↑</text><text x="${R}" y="${B - 4}" text-anchor="end" class="ax zone">sạc ↓</text>`;
+  const pts = k => h.map((r, i) => `${x(i + N - h.length)},${y(r[k] ?? 0)}`).join(" ");
+  const line = (k, col, dash) => `<polyline fill="none" stroke="${col}" stroke-width="${dash ? 2 : 2.5}" stroke-linejoin="round" ${dash ? 'stroke-dasharray="6 4"' : ""} points="${pts(k)}"/>`;
+  const area = (k, col) => `<polygon fill="${col}" fill-opacity=".08" points="${x(N - h.length)},${y(0)} ${pts(k)} ${x(N - 1)},${y(0)}"/>`;
+  const last = h[h.length - 1];
+  const dots = names.map((n, i) => `<circle cx="${x(N - 1)}" cy="${y(last[n] ?? 0)}" r="3.5" fill="${COLORS[i % 5]}"/>`).join("");
+  $("chart").innerHTML = g + names.map((n, i) => area(n, COLORS[i % 5])).join("") + line("target", "#0f172a", true)
+    + names.map((n, i) => line(n, COLORS[i % 5])).join("") + dots;
+  $("legend").innerHTML = `<span><b style="background:#0f172a"></b>Mục tiêu</span>` + names.map((n, i) => `<span><b style="background:${COLORS[i % 5]}"></b>${n}</span>`).join("");
 }
 async function refresh() {
   try {

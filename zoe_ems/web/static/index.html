@@ -100,6 +100,20 @@
 
       <div class="stack">
         <div class="card">
+          <h2>Dòng công suất</h2>
+          <svg id="pflow" class="pflow" viewBox="0 0 360 210" role="img" aria-label="Dòng công suất lưới, pin, tải">
+            <path id="pf-grid" class="pf-line" d="M70 60 H180"/>
+            <path id="pf-load" class="pf-line" d="M180 60 H290"/>
+            <path id="pf-batt" class="pf-line" d="M180 60 V140"/>
+            <circle class="pf-bus" cx="180" cy="60" r="7"/>
+            <g class="pf-node" transform="translate(42 60)"><circle r="28"/><text class="pf-icon" y="2">⚡</text><text class="pf-label" y="44">Lưới</text><text id="pf-grid-v" class="pf-val" y="60">—</text></g>
+            <g class="pf-node" transform="translate(318 60)"><circle r="28"/><text class="pf-icon" y="2">🏭</text><text class="pf-label" y="44">Tải</text><text id="pf-load-v" class="pf-val" y="60">—</text></g>
+            <g class="pf-node" transform="translate(180 168)"><circle r="28"/><circle id="pf-soc" class="pf-soc" r="28" pathLength="100" transform="rotate(-90)"/>
+              <text id="pf-soc-v" class="pf-icon pf-soc-t" y="2">—</text><text id="pf-batt-v" class="pf-val" x="40" y="5" text-anchor="start">—</text></g>
+          </svg>
+          <p class="muted small" id="pf-note"></p>
+        </div>
+        <div class="card">
           <h2>Cảnh báo <span id="alarm-count" class="badge">0</span></h2>
           <ul id="alarms" class="alarms"><li class="muted">Không có cảnh báo</li></ul>
         </div>

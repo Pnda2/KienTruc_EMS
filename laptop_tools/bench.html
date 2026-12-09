@@ -57,6 +57,21 @@ button.stop:hover { background: #b91c1c; }
 .conn.on::before { box-shadow: 0 0 0 3px rgba(34,197,94,.3); }
 .pill { letter-spacing: .02em; }
 .toast { box-shadow: 0 10px 30px rgba(0,0,0,.25); border-radius: 10px; }
+
+/* ---- mức 2: đèn báo ---- */
+.lamps .tog { position: relative; padding: .7rem 1.1rem .7rem 2.1rem; border-radius: 12px; min-width: 8.5rem; text-align: left; }
+.lamps .tog::before { content: ""; position: absolute; left: .8rem; top: 50%; width: .7rem; height: .7rem; margin-top: -.35rem;
+  border-radius: 50%; background: #cbd5e1; box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }
+.lamps .tog.on::before { background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.25), 0 0 10px #ef4444; animation: blink 1s ease-in-out infinite; }
+.lamps .tog.ok.on::before { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.25), 0 0 8px #22c55e; animation: none; }
+@keyframes blink { 50% { opacity: .35; } }
+.led { display: inline-flex; align-items: center; gap: .45rem; }
+.led::before { content: ""; width: .8rem; height: .8rem; border-radius: 50%; background: #cbd5e1; }
+.led.do3-HIGH::before { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+.led.do3-LOW::before { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.sbar { height: 6px; border-radius: 3px; background: var(--line); margin-top: .35rem; overflow: hidden; }
+.sbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #16a34a, #4ade80); transition: width .4s; }
+@media (prefers-reduced-motion: reduce) { .lamps .tog.on::before { animation: none; } }
 </style>
 </head>
 <body>
@@ -65,10 +80,10 @@ button.stop:hover { background: #b91c1c; }
   <section class="card">
     <h2>Trạng thái ESP</h2>
     <div class="tiles">
-      <div class="tile"><small>DO3 (cho phép)</small><span id="do3">—</span></div>
+      <div class="tile"><small>DO3 (cho phép)</small><span id="do3" class="led">—</span></div>
       <div class="tile"><small>PCS</small><span id="pcs">—</span></div>
       <div class="tile"><small>Công suất AC</small><span id="pac">—</span></div>
-      <div class="tile"><small>SOC</small><span id="soc">—</span></div>
+      <div class="tile"><small>SOC</small><span id="soc">—</span><div class="sbar"><i id="soc-bar"></i></div></div>
       <div class="tile"><small>Nhiệt tủ</small><span id="temp">—</span></div>
       <div class="tile"><small>Độ ẩm</small><span id="hum">—</span></div>
       <div class="tile"><small>Làm mát / Hút ẩm</small><span id="hvac">—</span></div>
@@ -77,7 +92,7 @@ button.stop:hover { background: #b91c1c; }
 
   <section class="card">
     <h2>Báo động (DI)</h2>
-    <div class="row" id="di">
+    <div class="row lamps" id="di">
       <button class="tog" data-bit="0">🔥 Cháy</button>
       <button class="tog" data-bit="1">💨 Khí</button>
       <button class="tog" data-bit="2">💧 Ngập</button>
@@ -87,7 +102,7 @@ button.stop:hover { background: #b91c1c; }
 
   <section class="card">
     <h2>BMS</h2>
-    <div class="row" id="bms">
+    <div class="row lamps" id="bms">
       <button class="tog ok" data-bit="0">Cho sạc</button>
       <button class="tog ok" data-bit="1">Cho xả</button>
       <button class="tog" data-bit="2">Trip</button>
@@ -125,10 +140,10 @@ async function refresh() {
     const j = await (await fetch("/api/status")).json();
     if (!j.ok) throw new Error(j.error);
     S = j.s; $("conn").className = "conn on"; $("conn").textContent = `${j.port} · ${S.ip}`;
-    $("do3").textContent = S.do3; $("do3").className = "do3-" + S.do3;
+    $("do3").textContent = S.do3 === "HIGH" ? "CHO CHẠY" : "DỪNG"; $("do3").className = "led do3-" + S.do3;
     $("pcs").textContent = S.pcs_status === "1" ? "Chạy" : "Dừng";
     $("pac").textContent = (S.p_ac / 1000).toFixed(1) + " kW";
-    $("soc").textContent = S.soc; $("temp").textContent = S.cab_temp + " °C"; $("hum").textContent = S.hum + " %";
+    const soc = parseFloat(S.soc); $("soc").textContent = isNaN(soc) ? "—" : soc.toFixed(1) + " %"; $("soc-bar").style.width = (isNaN(soc) ? 0 : Math.max(0, Math.min(100, soc))) + "%"; $("temp").textContent = S.cab_temp + " °C"; $("hum").textContent = S.hum + " %";
     $("hvac").textContent = (S.cooling === "1" ? "Bật" : "Tắt") + " / " + (S.dehum === "1" ? "Bật" : "Tắt");
     bits($("di"), +S.di_flags); bits($("bms"), +S.bms_flags);
     $("hvacf").classList.toggle("on", S.hvac_fault === "1");

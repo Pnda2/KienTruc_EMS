@@ -149,7 +149,8 @@ body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; 
 .card { transition: box-shadow .2s; }
 .kpi { background: linear-gradient(180deg, var(--card), var(--bg)); transition: transform .15s, border-color .15s; }
 .kpi:hover { transform: translateY(-1px); border-color: var(--accent); }
-.kpi strong { font-size: 1.3rem; }
+.kpi strong { font-size: 1.2rem; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .button { transition: background .15s, border-color .15s, box-shadow .15s, transform .05s; }
 .button:active:not(:disabled) { transform: translateY(1px); }
@@ -167,3 +168,22 @@ h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color:
 .table tbody tr:hover, .device-table tbody tr:hover { background: rgba(37,99,235,.04); }
 .toast { box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .login-card { box-shadow: 0 10px 40px rgba(15,23,42,.12); padding: 1.6rem; }
+
+/* ---- mức 2: sơ đồ dòng công suất ---- */
+.pflow { width: 100%; max-width: 420px; display: block; margin: 0 auto; }
+.pf-line { fill: none; stroke: var(--line); stroke-width: 5; stroke-linecap: round; }
+.pf-line[data-state="fwd"], .pf-line[data-state="rev"] { stroke: var(--accent); stroke-dasharray: 10 8; animation: pf-run 0.9s linear infinite; }
+.pf-line[data-state="rev"] { animation-direction: reverse; }
+.pf-line[data-tone="dis"] { stroke: var(--good); } .pf-line[data-tone="chg"] { stroke: #f59e0b; }
+@keyframes pf-run { to { stroke-dashoffset: -18; } }
+.pf-bus { fill: var(--ink); }
+.pf-node > circle:first-child { fill: var(--card); stroke: var(--line); stroke-width: 2; filter: drop-shadow(0 2px 4px rgba(15,23,42,.12)); }
+.pf-soc { fill: none; stroke: var(--good); stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray .5s; }
+.pf-soc[data-tone="warn"] { stroke: var(--warn); }
+.pf-node text { text-anchor: middle; dominant-baseline: middle; }
+.pf-icon { font-size: 20px; } .pf-soc-t { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.pf-label { font-size: 11px; fill: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.pf-val { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.pf-node text.pf-val[text-anchor="start"] { text-anchor: start; }
+@media (prefers-reduced-motion: reduce) { .pf-line { animation: none !important; } }
+#mode-value, .kpi strong:has(#sent-power) { font-size: 1rem; letter-spacing: -.01em; line-height: 1.45rem; }
