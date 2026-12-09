@@ -1,4 +1,4 @@
-:root {
+:root { color-scheme: light;
   --bg: #f4f6f9; --card: #fff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
   --brand: #0f172a; --accent: #2563eb; --good: #15803d; --warn: #b45309; --bad: #b91c1c;
   --good-bg: #dcfce7; --warn-bg: #fef3c7; --bad-bg: #fee2e2; --radius: 12px;
@@ -167,11 +167,3 @@ h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; color:
 .table tbody tr:hover, .device-table tbody tr:hover { background: rgba(37,99,235,.04); }
 .toast { box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .login-card { box-shadow: 0 10px 40px rgba(15,23,42,.12); padding: 1.6rem; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#0b1220; --card:#111a2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#1f2a44;
-    --good-bg:#052e1a; --bad-bg:#3b0d0d; --warn-bg:#3a2a05; --good:#4ade80; --bad:#f87171; --warn:#fbbf24; }
-  .button, input, select, textarea { background: #0f172a; color: var(--ink); }
-  .alarms li, .badge, .clickable tbody tr:hover { background: #0f172a; }
-  .clickable tbody tr[aria-selected="true"] { background: #172554; }
-  .bar i { background: var(--ink); }
-}

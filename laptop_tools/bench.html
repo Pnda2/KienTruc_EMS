@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZOE Bench · ESP</title>
 <style>
+:root { color-scheme: light; }
 :root { --bg:#f4f6f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#2563eb;
   --good:#15803d; --bad:#b91c1c; --good-bg:#dcfce7; --bad-bg:#fee2e2; --warn-bg:#fef3c7;
   font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
@@ -56,12 +57,6 @@ button.stop:hover { background: #b91c1c; }
 .conn.on::before { box-shadow: 0 0 0 3px rgba(34,197,94,.3); }
 .pill { letter-spacing: .02em; }
 .toast { box-shadow: 0 10px 30px rgba(0,0,0,.25); border-radius: 10px; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#0b1220; --card:#111a2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#1f2a44;
-    --good-bg:#052e1a; --bad-bg:#3b0d0d; --warn-bg:#3a2a05; --good:#4ade80; --bad:#f87171; --warn:#fbbf24; }
-  button, .tog, button.reset, input { background: #0f172a; color: var(--ink); }
-  .job { background: #1e1b4b; }
-}
 </style>
 </head>
 <body>
