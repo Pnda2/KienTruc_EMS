@@ -1,0 +1,20 @@
+# gateway = zoe-ems-cloud on the Pi; cloud = EMS Cloud (bench simulator)
+user gateway
+topic write zoe/+/status
+topic write zoe/+/telemetry
+topic write zoe/+/event
+topic write zoe/+/reply
+topic read zoe/+/cmd
+topic read zoe/+/station/cmd
+topic write zoe/+/station/reply
+
+user cloud
+topic read zoe/#
+topic write zoe/+/cmd
+
+# ems-station (M4): own command channel, reads status/telemetry/its replies
+user station
+topic read zoe/+/status
+topic read zoe/+/telemetry
+topic read zoe/+/station/reply
+topic write zoe/+/station/cmd

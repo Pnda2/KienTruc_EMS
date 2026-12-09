@@ -1,0 +1,13 @@
+[Unit]
+OnFailure=zoe-ems-failed@%n.service
+Description=ZOE EMS: install a signed package (or roll back) as requested by Core, A/B with health check
+After=zoe-ems-core.service
+
+[Service]
+Type=oneshot
+# Root: verifies the signature, switches the slot and restarts the services. Not in update.SERVICES,
+# so the install restarting Core and Web does not stop this helper.
+ExecStart=/opt/zoe-ems/venv/bin/python -m zoe_ems.update apply-request
+WorkingDirectory=/opt/zoe-ems
+Environment=PYTHONDONTWRITEBYTECODE=1
+TimeoutStartSec=300

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZOE Station</title>
+<style>
+:root { --bg:#f4f6f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#2563eb;
+  --good:#15803d; --bad:#b91c1c; --warn:#b45309; --good-bg:#dcfce7; --bad-bg:#fee2e2; --warn-bg:#fef3c7;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+* { box-sizing:border-box; } body { margin:0; }
+.top { display:flex; align-items:center; gap:1rem; padding:.6rem 1.25rem; background:#0f172a; color:#e2e8f0; }
+.conn { margin-left:auto; font-size:.85rem; display:flex; align-items:center; gap:.4rem; }
+.conn::before { content:""; width:.6rem; height:.6rem; border-radius:50%; background:#ef4444; } .conn.on::before { background:#22c55e; }
+main { max-width:1000px; margin:1rem auto; padding:0 1rem; display:grid; gap:1rem; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem; }
+h2 { font-size:.95rem; margin:0 0 .75rem; }
+.ctl { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.big { font-size:1.6rem; font-weight:700; } .muted { color:var(--muted); font-size:.85rem; }
+input { font:inherit; padding:.45rem .6rem; border:1px solid var(--line); border-radius:8px; width:7rem; }
+button { font:inherit; font-weight:600; border:1px solid var(--line); background:#fff; border-radius:8px; padding:.45rem .9rem; cursor:pointer; }
+button.chip { border-radius:999px; padding:.3rem .7rem; font-size:.85rem; }
+button.run { background:var(--accent); border-color:var(--accent); color:#fff; }
+button.stop { background:#dc2626; border-color:#dc2626; color:#fff; }
+.kpis { display:flex; gap:2rem; flex-wrap:wrap; margin-left:auto; }
+.cabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.8rem; }
+.cab { border:1px solid var(--line); border-radius:12px; padding:.8rem; display:grid; gap:.4rem; }
+.cab.off { opacity:.55; }
+.cab head, .cab .hd { display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+.pill { font-size:.72rem; padding:.1rem .5rem; border-radius:999px; font-weight:600; }
+.pill.ok { background:var(--good-bg); color:var(--good); } .pill.no { background:var(--warn-bg); color:var(--warn); }
+.pill.bad { background:var(--bad-bg); color:var(--bad); }
+.bar { height:.5rem; background:var(--line); border-radius:999px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--good); }
+.pw { font-size:1.3rem; font-weight:700; } .pw.dis { color:var(--good); } .pw.chg { color:var(--accent); }
+.note { font-size:.8rem; color:var(--warn); min-height:1em; }
+svg { width:100%; height:160px; } .legend { display:flex; gap:1rem; font-size:.8rem; color:var(--muted); flex-wrap:wrap; }
+.legend b { display:inline-block; width:.8rem; height:.25rem; margin-right:.3rem; vertical-align:middle; }
+</style>
+</head>
+<body>
+<div class="top"><b>ZOE Station</b><span id="conn" class="conn">—</span></div>
+<main>
+  <section class="card">
+    <div class="ctl">
+      <div>
+        <div class="muted">Mục tiêu tổng (W) · + xả / − sạc</div>
+        <div class="ctl">
+          <input id="target" type="number" step="1000" value="0">
+          <button class="chip" data-v="40000">+40 kW</button><button class="chip" data-v="20000">+20 kW</button>
+          <button class="chip" data-v="-20000">−20 kW</button><button class="chip" data-v="0">0</button>
+          <button id="run" class="run">▶ Chạy</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <div><div class="muted">Thực tế</div><div class="big" id="total">—</div></div>
+        <div><div class="muted">Thiếu</div><div class="big" id="unmet">—</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card"><h2>Các tủ</h2><div class="cabs" id="cabs"></div></section>
+
+  <section class="card">
+    <h2>60 giây gần nhất</h2>
+    <svg id="chart" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+    <div class="legend" id="legend"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const COLORS = ["#16a34a", "#2563eb", "#d97706", "#9333ea", "#0891b2"];
+let S = null, editing = false;
+const kw = w => (w / 1000).toFixed(1) + " kW";
+async function post(body) {
+  const j = await (await fetch("/api/control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  if (!j.ok) alert(j.error); refresh();
+}
+$("target").onfocus = () => editing = true;
+$("target").onblur = () => editing = false;
+$("target").onchange = () => post({ target_w: +$("target").value });
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => { $("target").value = b.dataset.v; post({ target_w: +b.dataset.v }); });
+$("run").onclick = () => post({ running: !S.running, target_w: +$("target").value });
+
+function cab(c) {
+  let pill = c.available ? ["ok", "Sẵn sàng"] : !c.online ? ["bad", "Offline"] : c.fault ? ["bad", "FAULT"]
+    : c.mode !== "REMOTE" ? ["no", c.mode || "—"] : !c.enabled ? ["no", "Chưa Enable"] : ["no", "Chờ"];
+  const p = c.power_w, cls = p > 0 ? "dis" : p < 0 ? "chg" : "";
+  return `<div class="cab ${c.online ? "" : "off"}">
+    <div class="hd"><span>${c.name} <span class="muted">(${c.kind})</span></span><span class="pill ${pill[0]}">${pill[1]}</span></div>
+    <div class="pw ${cls}">${kw(p)}</div>
+    <div class="muted">SOC ${c.soc ?? "—"}% · tối đa ${kw(c.limit_w || 0)}${c.kind === "thật" && c.p_ac_w != null ? " · PCS " + kw(c.p_ac_w) : ""}</div>
+    <div class="bar"><i style="width:${c.soc ?? 0}%"></i></div>
+    <div class="note">${c.note || ""}</div></div>`;
+}
+function chart(h, names) {
+  if (!h.length) return;
+  const all = h.flatMap(r => [r.target, ...names.map(n => r[n])]);
+  const max = Math.max(1000, ...all.map(Math.abs)), y = v => 80 - v / max * 75, x = i => i / 59 * 600;
+  const line = (k, col, dash) => `<polyline fill="none" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="6 4"' : ""}
+    points="${h.map((r, i) => x(i + 60 - h.length) + "," + y(r[k])).join(" ")}"/>`;
+  $("chart").innerHTML = `<line x1="0" x2="600" y1="80" y2="80" stroke="#e2e8f0"/>` + line("target", "#0f172a", true) + names.map((n, i) => line(n, COLORS[i % 5])).join("");
+  $("legend").innerHTML = `<span><b style="background:#0f172a"></b>Mục tiêu</span>` + names.map((n, i) => `<span><b style="background:${COLORS[i % 5]}"></b>${n}</span>`).join("") + `<span>trên 0 = xả, dưới 0 = sạc</span>`;
+}
+async function refresh() {
+  try {
+    S = await (await fetch("/api/state")).json();
+    $("conn").className = "conn" + (S.broker ? " on" : ""); $("conn").textContent = S.broker ? "MQTT Pi: kết nối" : "MQTT Pi: mất";
+    if (!editing) $("target").value = S.target_w;
+    $("run").textContent = S.running ? "■ Dừng" : "▶ Chạy"; $("run").className = S.running ? "stop" : "run";
+    $("total").textContent = kw(S.total_w); $("unmet").textContent = kw(S.unmet_w);
+    $("cabs").innerHTML = S.cabinets.map(cab).join("");
+    chart(S.history, S.cabinets.map(c => c.name));
+  } catch { $("conn").className = "conn"; $("conn").textContent = "Station UI không chạy"; }
+}
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

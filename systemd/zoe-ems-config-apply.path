@@ -1,0 +1,9 @@
+[Unit]
+Description=ZOE EMS: apply an approved configuration version staged by configapi
+
+[Path]
+PathExists=/var/lib/zoe-ems/config-apply/request.json
+Unit=zoe-ems-config-apply.service
+
+[Install]
+WantedBy=multi-user.target

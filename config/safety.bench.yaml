@@ -1,0 +1,54 @@
+# Bench Pi 4 + ESP32 over Wi-Fi: safety.yaml with two bench-only relaxations (marked BENCH):
+# tolerate_poll_errors and device_age_s 1.5. Silence longer than device_age_s / meter_age_s
+# still FAULTs while the PCS is enabled. Do not use on real equipment until the mentor approves it.
+# Tags: [ARCH] mentor architecture, [DESIGN] project choice, [DEVICE] take from the real datasheet.
+version: 1
+
+# --- timing --------------------------------------------------------------------------------
+cycle_s: 1.0             # [ARCH] OpenEMS-style 1 s cycle for L4 Strategy
+poll_s: 0.15             # [DESIGN] device poll period; poll + io_timeout must stay below device_age
+io_timeout_s: 0.25       # [DESIGN] one Modbus request
+meter_age_s: 1.0         # [DESIGN] meter sample older than this = invalid (backflow protection)
+device_age_s: 1.5        # BENCH (production 0.9): Pi and ESP both on Wi-Fi, gaps up to ~1 s seen
+guard_period_s: 0.10     # [DESIGN] Core -> Guard L2 heartbeat
+guard_timeout_s: 0.5     # [DESIGN] Guard drops DO3 (STOP) after this without a fresh heartbeat
+progress_s: {cycle: 1.5, safety: 0.5, writer: 0.9}   # [DESIGN] task stall limits (Guard + systemd watchdog)
+
+# --- authority -----------------------------------------------------------------------------
+# Lease = operator session (handover stops the PCS; the holder renews without stopping).
+lease_max_s: 3600        # [DESIGN]
+# Dead-man for one manual SET_P: the Web re-sends while its tab is open; silence -> stop after TTL.
+manual_ttl_max_s: 60     # [DESIGN]
+command_ttl_s: 1.5       # [DESIGN] an L4 proposal older than this is never written
+# Envelope moved under a running setpoint: clamp at once, FAULT if still outside after this.
+derate_grace_s: 1.0      # [DESIGN]
+
+# --- grid ----------------------------------------------------------------------------------
+backflow_ref_w: 1000     # [DESIGN] keep at least this import; discharge is clamped to the headroom
+backflow_trip_w: 250     # [DEVICE/site] export above this = FAULT (grid connection agreement)
+
+# --- battery and PCS -----------------------------------------------------------------------
+max_current_a: 200       # [DEVICE] PCS/pack current rating
+min_pack_v: 100          # [DEVICE]
+max_pack_v: 1000         # [DEVICE]
+min_cell_v: 2.8          # [DEVICE] LFP typical; take from the BMS profile
+max_cell_v: 3.65         # [DEVICE] LFP typical
+min_temp_c: 0            # [DEVICE]
+max_temp_c: 50           # [DEVICE]
+min_soc: 15              # [DESIGN] operating window; L4 tapers before it (strategy.soc_taper_pct)
+max_soc: 90              # [DESIGN]
+
+# --- measurement plausibility (N-mag: P_dc vs V*I) --------------------------------------------
+nmag_abs_w: 1500         # [DESIGN] ignore differences below this (sensor noise)
+nmag_rel: 0.15           # [DESIGN] relative mismatch that counts as a wrong sign/size
+
+# --- host ----------------------------------------------------------------------------------
+disk_min_mib: 64         # [DESIGN] below this: FAULT (audit cannot be guaranteed)
+memory_reduce_mib: 135   # [DESIGN] reduced mode below systemd MemoryHigh 160M / MemoryMax 200M
+temp_reduce_c: 75        # [DESIGN] Pi 4 SoC throttles at 80-85 C
+
+# --- bench only ----------------------------------------------------------------------------
+tolerate_poll_errors: true   # BENCH: a poll with no reply keeps the last sample until device_age_s
+
+cabinet_temp_warn_c: 40  # [DESIGN] M5 alarm CABINET_TEMP_HIGH (cabinet air, supervised device)
+cabinet_temp_trip_c: 50  # [DEVICE] M5 L3 FAULT CABINET_TEMPERATURE; take from the cabinet datasheet

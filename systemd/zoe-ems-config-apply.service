@@ -1,0 +1,11 @@
+[Unit]
+OnFailure=zoe-ems-failed@%n.service
+Description=ZOE EMS: install an approved configuration and restart Core
+After=zoe-ems-core.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zoe-ems/venv/bin/python -m zoe_ems.config_apply
+WorkingDirectory=/opt/zoe-ems
+Environment=PYTHONDONTWRITEBYTECODE=1
+TimeoutStartSec=60

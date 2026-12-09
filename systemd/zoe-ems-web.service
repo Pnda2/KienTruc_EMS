@@ -1,0 +1,31 @@
+[Unit]
+OnFailure=zoe-ems-failed@%n.service
+Description=ZOE EMS local web console (HTTPS + login)
+After=network.target zoe-ems-core.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=zoe-ems-web
+Group=zoe-ems
+# TLS key stays root-only in /etc/zoe-ems/tls; systemd hands a copy to this DynamicUser.
+LoadCredential=web.crt:/etc/zoe-ems/tls/web.crt
+LoadCredential=web.key:/etc/zoe-ems/tls/web.key
+ExecStart=/opt/zoe-ems/venv/bin/python -m zoe_ems.web.server --host 0.0.0.0 --port 8443
+WorkingDirectory=/opt/zoe-ems
+# Tab "Cập nhật": the uploaded .zpkg waits in /var/lib/zoe-ems-web until zoe-ems-update-apply (root) takes it.
+StateDirectory=zoe-ems-web
+StateDirectoryMode=0700
+MemoryMax=96M
+MemorySwapMax=0
+Restart=on-failure
+RestartSec=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=multi-user.target

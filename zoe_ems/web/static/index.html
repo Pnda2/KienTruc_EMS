@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>ZOE EMS</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">Z</span>ZOE EMS</div>
+    <div class="connection" id="connection" data-state="checking">Đang kết nối</div>
+    <div class="userbar" id="userbar" hidden>
+      <span id="user-name">—</span><span id="user-role" class="badge">—</span>
+      <button id="logout" class="button ghost" type="button">Thoát</button>
+    </div>
+    <button id="stop" class="button stop" type="button" title="Dừng PCS ngay, không cần đăng nhập">■ STOP</button>
+  </header>
+
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="card login-card">
+      <h2>Đăng nhập</h2>
+      <label>Tài khoản<input name="user" autocomplete="username" required maxlength="32"></label>
+      <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+      <button class="button primary" type="submit">Đăng nhập</button>
+      <p class="muted" id="login-error" role="alert"></p>
+    </form>
+  </section>
+
+  <main id="workspace" hidden>
+    <div id="offline" class="banner bad" hidden role="alert"><strong id="offline-title">MẤT KẾT NỐI CORE</strong> <span id="offline-detail"></span></div>
+    <div id="waiver" class="banner warn" hidden></div>
+    <div id="feedback" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <section class="kpis">
+      <div class="kpi"><span>Chế độ</span><strong id="mode-value">—</strong></div>
+      <div class="kpi"><span>PCS</span><strong id="started-value">—</strong></div>
+      <div class="kpi"><span>Enable</span><strong id="enabled-value">—</strong></div>
+      <div class="kpi soc"><span>SOC</span><strong id="soc-value">—</strong>
+        <div class="bar"><div id="soc-fill"></div><i id="soc-min"></i><i id="soc-max"></i></div></div>
+      <div class="kpi"><span>Lệnh → Gửi</span><strong><span id="requested-power">—</span> → <span id="sent-power">—</span></strong></div>
+      <div class="kpi"><span>Lưới</span><strong id="grid-value">—</strong></div>
+      <div class="kpi"><span>FAULT</span><strong id="fault-value">—</strong></div>
+    </section>
+
+    <section class="flow" aria-label="Luồng lệnh">
+      <div class="step"><b>L4 Strategy</b><span id="strategy-rule">—</span></div>
+      <div class="step"><b>L3 Safety</b><span id="safety-verdict">—</span></div>
+      <div class="step"><b>Arbiter</b><span id="arbiter-state">—</span></div>
+      <div class="step"><b>L2 Guard</b><span id="guard-state">—</span></div>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="overview" aria-selected="true">Tổng quan</button>
+      <button type="button" data-tab="devices">Thiết bị</button>
+      <button type="button" data-tab="schedule">Lịch</button>
+      <button type="button" data-tab="config">Cấu hình</button>
+      <button type="button" data-tab="update">Cập nhật</button>
+        <button type="button" data-tab="account">Tài khoản</button>
+      <button type="button" data-tab="log">Nhật ký</button>
+    </nav>
+
+    <!-- Tổng quan -->
+    <section class="tab grid" data-tab="overview">
+      <div class="card operations">
+        <h2>Điều khiển</h2>
+        <form id="mode-form" class="row">
+          <select name="mode" aria-label="Chế độ"><option>AUTO</option><option>LOCAL</option><option>REMOTE</option><option>MAINTENANCE</option></select>
+          <button class="button" type="submit">Đổi chế độ</button>
+        </form>
+        <p class="muted small" id="mode-hint"></p>
+        <form id="grant-form" class="row">
+          <select name="source" aria-label="Nguồn lease"><option>LOCAL</option><option>REMOTE</option></select>
+          <input name="seconds" type="number" min="1" max="3600" step="any" value="1800" required aria-label="Thời hạn lease (s)" title="Thời hạn lease (s)">
+          <button class="button" type="submit" id="grant-button">Cấp lease</button>
+          <button id="revoke" class="button ghost" type="button">Thu hồi</button>
+        </form>
+        <div class="lease"><span id="lease-owner">Chưa có lease</span><strong id="lease-clock">—</strong><code id="lease-token" hidden>—</code></div>
+        <div class="row">
+          <button id="reset" class="button" type="button">Reset FAULT</button>
+          <button id="enable" class="button primary" type="button">Enable</button>
+        </div>
+        <form id="set-form" class="row">
+          <input name="power_w" type="number" step="1" min="-2000000" max="2000000" value="0" required aria-label="Công suất W (+ xả, − sạc)" title="W: + xả, − sạc">
+          <input name="ttl" type="number" min=".1" max="60" step="any" value="5" required aria-label="TTL (s)" title="TTL (s)" class="narrow">
+          <button class="button primary" type="submit">Gửi SET_P</button>
+          <label class="check" title="Tab tự gửi lại trước khi hết TTL"><input name="hold" type="checkbox" checked> Giữ</label>
+        </form>
+        <div class="presets" id="presets">
+          <button class="button chip discharge" type="button" data-power="30000">+30k</button>
+          <button class="button chip discharge" type="button" data-power="10000">+10k</button>
+          <button class="button chip" type="button" data-power="0">0</button>
+          <button class="button chip charge" type="button" data-power="-10000">−10k</button>
+          <button class="button chip charge" type="button" data-power="-30000">−30k</button>
+        </div>
+        <p class="muted small" id="hold-state"></p>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <h2>Cảnh báo <span id="alarm-count" class="badge">0</span></h2>
+          <ul id="alarms" class="alarms"><li class="muted">Không có cảnh báo</li></ul>
+        </div>
+        <div class="card">
+          <h2>Tủ · làm mát / hút ẩm</h2>
+          <div class="cabinet">
+            <div><span>Nhiệt độ</span><strong id="hvac-temp">—</strong></div>
+            <div><span>Độ ẩm</span><strong id="hvac-hum">—</strong></div>
+            <div><span>Làm mát</span><strong id="hvac-cool">—</strong></div>
+            <div><span>Hút ẩm</span><strong id="hvac-dehum">—</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Lệnh gần nhất <span id="command-result" class="badge">—</span></h2>
+          <dl id="result-grid" class="facts"></dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thiết bị -->
+    <section class="tab" data-tab="devices" hidden>
+      <div class="stage-details">
+        <div class="card"><h3>L4 Strategy</h3><dl id="strategy-grid" class="facts"></dl></div>
+        <div class="card"><h3>L3 Safety</h3><dl id="safety-grid" class="facts"></dl></div>
+        <div class="card"><h3>Arbiter</h3><dl id="arbiter-grid" class="facts"></dl></div>
+        <div class="card"><h3>L2 Guard</h3><dl id="guard-grid" class="facts"></dl>
+          <dl class="facts"><div><dt>Guard</dt><dd id="guard-value">—</dd></div><div><dt>Đối chiếu</dt><dd id="reconciled-value">—</dd></div><div><dt>N-mag</dt><dd id="nmag-value">—</dd></div></dl></div>
+      </div>
+      <div id="channel-groups" class="channel-groups"></div>
+      <div class="card"><h2>Gateway <span id="reduced" class="badge">—</span></h2><dl id="health-grid" class="facts cols"></dl></div>
+    </section>
+
+    <!-- Lịch -->
+    <section class="tab card schedule-panel" data-tab="schedule" hidden>
+      <h2>Lịch AUTO <span id="schedule-source" class="badge">—</span></h2>
+      <table class="table">
+        <thead><tr><th>Bắt đầu</th><th>Kết thúc</th><th>W (+ xả / − sạc)</th><th></th></tr></thead>
+        <tbody id="schedule-body"></tbody>
+      </table>
+      <p class="muted" id="schedule-empty">Không có khung: AUTO cắt đỉnh.</p>
+      <div class="row">
+        <button id="schedule-add" class="button" type="button">+ Khung</button>
+        <button id="schedule-reload" class="button ghost" type="button">Hoàn tác</button>
+        <button id="schedule-apply" class="button primary" type="button">Áp dụng</button>
+      </div>
+    </section>
+
+    <!-- Cấu hình -->
+    <section class="tab card" data-tab="config" hidden>
+      <h2>Phiên bản cấu hình <span id="config-summary" class="badge">—</span></h2>
+      <table class="table clickable">
+        <thead><tr><th>Bản</th><th>Trạng thái</th><th>Tác giả</th><th>Duyệt</th><th>Ghi chú</th><th>Safety</th></tr></thead>
+        <tbody id="config-body"></tbody>
+      </table>
+      <div id="config-detail" class="detail" hidden>
+        <h3 id="config-detail-title">—</h3>
+        <table class="table"><thead><tr><th>File</th><th>Khóa</th><th>Cũ</th><th>Mới</th></tr></thead><tbody id="config-changes"></tbody></table>
+        <p class="muted" id="config-detail-note"></p>
+        <div class="row">
+          <input id="config-reason" placeholder="Lý do từ chối" maxlength="200">
+          <button id="config-reject" class="button ghost" type="button">Từ chối</button>
+          <button id="config-approve" class="button" type="button">Duyệt</button>
+          <button id="config-apply" class="button primary" type="button">Áp dụng</button>
+          <button id="config-rollback" class="button ghost" type="button">Quay về bản này</button>
+        </div>
+      </div>
+      <h3>Soạn nháp</h3>
+      <form id="draft-form" class="draft">
+        <textarea name="changes" rows="3" required placeholder="site strategy.peak_target_w 50000&#10;safety max_soc 95"></textarea>
+        <div class="row"><input name="note" required maxlength="200" placeholder="Ghi chú"><button class="button primary" type="submit">Tạo nháp</button></div>
+      </form>
+    </section>
+
+    <!-- Tài khoản -->
+    <section class="tab card" data-tab="update" hidden>
+      <h2>Phần mềm <span id="update-summary" class="badge">—</span></h2>
+      <div class="slots">
+        <div class="slot" id="slot-a"><span>Slot A</span><strong>—</strong><small></small></div>
+        <div class="slot" id="slot-b"><span>Slot B</span><strong>—</strong><small></small></div>
+      </div>
+      <p class="muted small" id="update-state"></p>
+      <div id="update-admin">
+        <h3>Cài bản mới</h3>
+        <p class="muted small">Gói <code>.zpkg</code> có chữ ký số. PCS phải dừng (STOP, chế độ MAINTENANCE). Cài vào slot đang trống, lỗi thì tự quay về bản cũ.</p>
+        <form id="update-form" class="row">
+          <input id="update-file" type="file" accept=".zpkg" required>
+          <button class="button primary" type="submit" id="update-install">Tải lên và cài</button>
+          <button class="button" type="button" id="update-rollback">Quay về slot kia</button>
+        </form>
+      </div>
+      <p class="muted small" id="update-viewonly" hidden>Chỉ admin được cài hoặc quay về bản cũ.</p>
+      <h3>Lịch sử</h3>
+      <table class="table"><thead><tr><th>Thời gian</th><th>Sự kiện</th><th>Phiên bản</th><th>Slot</th><th>Ghi chú</th></tr></thead><tbody id="update-history"></tbody></table>
+      <p class="muted small" id="update-keys"></p>
+    </section>
+    <section class="tab card" data-tab="account" hidden>
+      <h2>Tài khoản</h2>
+      <form id="password-form" class="row">
+        <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Mật khẩu mới">
+        <button class="button" type="submit">Đổi mật khẩu</button>
+      </form>
+      <div id="admin-users" hidden>
+        <h3>Người dùng</h3>
+        <table class="table"><thead><tr><th>Tên</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead><tbody id="users-body"></tbody></table>
+        <form id="user-form" class="row">
+          <input name="user" required maxlength="32" placeholder="Tên">
+          <select name="role"><option>viewer</option><option>operator</option><option>engineer</option><option>admin</option></select>
+          <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Mật khẩu">
+          <button class="button" type="submit">Thêm</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Nhật ký -->
+    <section class="tab card" data-tab="log" hidden>
+      <h2>Nhật ký <span id="config-id" class="badge muted">—</span></h2>
+      <table class="table"><thead><tr><th>Giờ</th><th>Sự kiện</th><th>Chi tiết</th></tr></thead><tbody id="events-body"></tbody></table>
+    </section>
+    <p class="updated muted small" id="updated"></p>
+  </main>
+</body>
+</html>

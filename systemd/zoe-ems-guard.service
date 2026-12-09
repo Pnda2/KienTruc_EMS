@@ -1,0 +1,27 @@
+[Unit]
+OnFailure=zoe-ems-failed@%n.service
+Description=ZOE EMS independent L2 GPIO guard
+After=systemd-udevd.service
+
+[Service]
+Type=notify
+User=zoe-ems-guard
+Group=zoe-ems
+SupplementaryGroups=gpio
+RuntimeDirectory=zoe-ems
+RuntimeDirectoryMode=0770
+RuntimeDirectoryPreserve=restart
+ExecStart=/opt/zoe-ems/venv/bin/python -m zoe_ems.guard.daemon
+WorkingDirectory=/opt/zoe-ems
+Restart=on-failure
+RestartSec=500ms
+TimeoutStartSec=10
+TimeoutStopSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=multi-user.target

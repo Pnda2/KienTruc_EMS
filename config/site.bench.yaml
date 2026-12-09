@@ -1,0 +1,38 @@
+# Bench Pi 4 + ESP32. Copy to /etc/zoe-ems/site.yaml on the Pi.
+# Values are chosen so every L4 rule is visible on the Web:
+#   ramp 5 kW/cycle  -> a 30 kW step takes 6 cycles (6 s)
+#   peak target 60 kW with ESP load 80 kW -> AUTO discharges about 20 kW
+# ESP IP comes from DHCP; reserve it on the router or update the three hosts below.
+version: 1
+pcs: {host: 192.168.4.103, port: 502, unit: 1}
+bms: {host: 192.168.4.103, port: 502, unit: 2}
+di:
+  type: modbus
+  host: 192.168.4.103
+  port: 502
+  unit: 3
+meter: {port: /dev/ttyAMA0, baud: 9600, parity: E, unit: 1}
+gpio: {chip: /dev/gpiochip0, line: 17, active_low: true}
+paths:
+  runtime: /run/zoe-ems
+  database: /var/lib/zoe-ems
+# Audit retention: routine rows (pcs_result, manual_request, ...) vs protection events (fault, mode, enable, lease).
+audit: {routine_days: 3, keep_days: 90, max_rows: 300000, interval_s: 3600}
+ipc: {core_user: zoe-ems-core, guard_user: zoe-ems-guard}
+strategy:
+  peak_target_w: 60000
+  ramp_w_per_cycle: 5000
+  timezone: Asia/Ho_Chi_Minh
+  # L4 soft SOC stop: power tapers linearly to 0 within this many percent of min_soc/max_soc.
+  soc_taper_pct: 3
+  # Peak shaving recharges when load < peak_target_w - recharge_band_w (hysteresis).
+  recharge: true
+  recharge_band_w: 5000
+  recharge_max_w: 10000
+  # Example window: charge 10 kW from 22:00 to 23:00. Add windows to test schedule.
+  # - {start_minute: 1320, end_minute: 1380, power_w: -10000}
+  schedule: []
+
+# M5: device profile (register maps) and cabinet cooling/dehumidifier on the meter's RS485 bus (ESP unit 3)
+profile: zoe261_bench
+hvac: {unit: 3, cooling_on_c: 32, cooling_off_c: 28, dehum_on_pct: 70, dehum_off_pct: 60, interval_s: 2}

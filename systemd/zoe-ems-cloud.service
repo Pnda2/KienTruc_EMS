@@ -1,0 +1,29 @@
+[Unit]
+OnFailure=zoe-ems-failed@%n.service
+Description=ZOE EMS northbound MQTT adapter (ZOE protocol)
+After=network-online.target zoe-ems-core.service mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=zoe-ems-cloud
+Group=zoe-ems
+# Broker credentials stay root-only in /etc/zoe-ems/cloud; systemd hands a copy to this DynamicUser.
+LoadCredential=cloud.yaml:/etc/zoe-ems/cloud/cloud.yaml
+StateDirectory=zoe-ems-cloud
+ExecStart=/opt/zoe-ems/venv/bin/python -m zoe_ems.cloud
+WorkingDirectory=/opt/zoe-ems
+MemoryMax=48M
+MemorySwapMax=0
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=multi-user.target

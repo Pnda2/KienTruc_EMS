@@ -1,0 +1,7 @@
+# ems-station on the bench (M4): one real cabinet (Pi + ESP) and two virtual ones.
+# Run from a folder holding web.crt (gateway certificate) and station.pass (/etc/zoe-ems/cloud/ems-station.pass).
+broker: {host: 192.168.4.108, port: 8883, user: station, cafile: web.crt, password_file: station.pass}
+cabinets:
+  - {kind: gateway, name: tu1, site: bench, soc_min: 10, soc_max: 90}   # limits from its BMS (30 kW)
+  - {kind: virtual, name: tu2, max_w: 30000, soc: 70, capacity_wh: 2000}
+  - {kind: virtual, name: tu3, max_w: 20000, soc: 25, capacity_wh: 2000}

@@ -1,0 +1,9 @@
+[Unit]
+Description=ZOE EMS: run a software update requested from the Web "Cập nhật" tab
+
+[Path]
+PathExists=/var/lib/zoe-ems/update-apply/request.json
+Unit=zoe-ems-update-apply.service
+
+[Install]
+WantedBy=multi-user.target

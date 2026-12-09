@@ -1,0 +1,11 @@
+# M7: OnFailure= target of every ZOE EMS unit. Logs at CRIT in journald, keeps a record and reports
+# to Core's audit (if Core still runs). Safety does not depend on it: Guard L2 and PCS L1 act alone.
+[Unit]
+Description=ZOE EMS failure report for %i
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zoe-ems/venv/bin/python -m zoe_ems.failed %i
+WorkingDirectory=/opt/zoe-ems
+StateDirectory=zoe-ems-failed
+Environment=PYTHONDONTWRITEBYTECODE=1

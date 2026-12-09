@@ -1,0 +1,34 @@
+[Unit]
+OnFailure=zoe-ems-failed@%n.service
+Description=ZOE EMS Phase 1 core
+Requires=zoe-ems-guard.service
+After=zoe-ems-guard.service network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=notify
+User=zoe-ems-core
+Group=zoe-ems
+SupplementaryGroups=dialout gpio
+StateDirectory=zoe-ems
+StateDirectoryMode=0750
+ReadWritePaths=/run/zoe-ems
+ExecStart=/opt/zoe-ems/venv/bin/python -m zoe_ems.core.daemon
+WorkingDirectory=/opt/zoe-ems
+MemoryHigh=160M
+MemoryMax=200M
+MemorySwapMax=0
+Restart=on-failure
+RestartSec=1
+TimeoutStartSec=15
+TimeoutStopSec=8
+WatchdogSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=multi-user.target

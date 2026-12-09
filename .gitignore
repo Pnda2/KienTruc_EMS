@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.db
+*.db-wal
+*.db-shm
+.pytest_cache/
+.vscode/
+dist/
+*.zpkg
+.pio/
+# bí mật: không bao giờ commit
+keys/*.pem
+!keys/zoe-sign.pub.pem
+laptop_tools/secrets/
+*.pass
+*.key

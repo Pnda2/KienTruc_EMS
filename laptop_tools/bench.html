@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZOE Bench · ESP</title>
+<style>
+:root { --bg:#f4f6f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#2563eb;
+  --good:#15803d; --bad:#b91c1c; --good-bg:#dcfce7; --bad-bg:#fee2e2; --warn-bg:#fef3c7;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+* { box-sizing: border-box; } body { margin: 0; }
+.top { display:flex; align-items:center; gap:1rem; padding:.6rem 1.25rem; background:#0f172a; color:#e2e8f0; }
+.top b { letter-spacing:.02em; } .tag { font-size:.75rem; padding:.15rem .5rem; border-radius:999px; background:#f59e0b; color:#111; font-weight:700; }
+.conn { margin-left:auto; font-size:.85rem; display:flex; align-items:center; gap:.4rem; }
+.conn::before { content:""; width:.6rem; height:.6rem; border-radius:50%; background:#ef4444; }
+.conn.on::before { background:#22c55e; }
+main { max-width:960px; margin:1rem auto; padding:0 1rem; display:grid; gap:1rem; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem; }
+h2 { font-size:.95rem; margin:0 0 .75rem; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:.6rem; }
+.tile { border:1px solid var(--line); border-radius:10px; padding:.6rem .75rem; }
+.tile small { color:var(--muted); display:block; font-size:.75rem; } .tile span { font-size:1.25rem; font-weight:700; }
+.row { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.tog { border:1px solid var(--line); background:#fff; border-radius:999px; padding:.45rem .9rem; font:inherit; font-weight:600; cursor:pointer; }
+.tog.on { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); }
+.tog.ok.on { background:var(--good-bg); border-color:var(--good); color:var(--good); }
+.set { display:flex; align-items:center; gap:.4rem; border:1px solid var(--line); border-radius:10px; padding:.4rem .6rem; }
+.set label { font-size:.85rem; color:var(--muted); }
+.set input { width:5.5rem; font:inherit; padding:.3rem .4rem; border:1px solid var(--line); border-radius:6px; }
+button.go { border:0; background:var(--accent); color:#fff; border-radius:6px; padding:.35rem .7rem; font:inherit; font-weight:600; cursor:pointer; }
+button.reset { border:1px solid var(--line); background:#fff; border-radius:8px; padding:.5rem 1rem; font:inherit; font-weight:600; cursor:pointer; }
+.toast { position:fixed; bottom:1rem; right:1rem; padding:.6rem 1rem; border-radius:8px; background:#0f172a; color:#fff; opacity:0; transition:.2s; }
+.toast.show { opacity:1; } .toast.err { background:var(--bad); }
+.do3-HIGH { color:var(--good); } .do3-LOW { color:var(--bad); }
+</style>
+</head>
+<body>
+<div class="top"><b>ZOE Bench · ESP</b><span class="tag">THỬ NGHIỆM</span><span id="conn" class="conn">—</span></div>
+<main>
+  <section class="card">
+    <h2>Trạng thái ESP</h2>
+    <div class="tiles">
+      <div class="tile"><small>DO3 (cho phép)</small><span id="do3">—</span></div>
+      <div class="tile"><small>PCS</small><span id="pcs">—</span></div>
+      <div class="tile"><small>Công suất AC</small><span id="pac">—</span></div>
+      <div class="tile"><small>SOC</small><span id="soc">—</span></div>
+      <div class="tile"><small>Nhiệt tủ</small><span id="temp">—</span></div>
+      <div class="tile"><small>Độ ẩm</small><span id="hum">—</span></div>
+      <div class="tile"><small>Làm mát / Hút ẩm</small><span id="hvac">—</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Báo động (DI)</h2>
+    <div class="row" id="di">
+      <button class="tog" data-bit="0">🔥 Cháy</button>
+      <button class="tog" data-bit="1">💨 Khí</button>
+      <button class="tog" data-bit="2">💧 Ngập</button>
+      <button class="tog" data-bit="3">⚡ MCCB</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>BMS</h2>
+    <div class="row" id="bms">
+      <button class="tog ok" data-bit="0">Cho sạc</button>
+      <button class="tog ok" data-bit="1">Cho xả</button>
+      <button class="tog" data-bit="2">Trip</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Môi trường & pin</h2>
+    <div class="row">
+      <div class="set"><label>Nhiệt thêm °C</label><input id="v-heat" type="number" min="-20" max="60" value="0"><button class="go" data-cmd="heat">Đặt</button></div>
+      <div class="set"><label>Độ ẩm %</label><input id="v-humidity" type="number" min="0" max="100" value="65"><button class="go" data-cmd="humidity">Đặt</button></div>
+      <div class="set"><label>SOC %</label><input id="v-soc" type="number" min="0" max="100" value="50"><button class="go" data-cmd="soc">Đặt</button></div>
+      <div class="set"><label>Tải W</label><input id="v-load" type="number" value="0"><button class="go" data-cmd="load">Đặt</button></div>
+      <button class="tog" id="hvacf">Lỗi HVAC</button>
+    </div>
+  </section>
+
+  <section class="card row">
+    <button class="reset" id="reset">↺ Về trạng thái chuẩn</button>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+let S = {};
+function toast(msg, err) { const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : ""); setTimeout(() => t.className = "toast", 1800); }
+async function cmd(name, value) {
+  const r = await fetch("/api/cmd", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cmd: name, value }) });
+  const j = await r.json(); j.ok ? toast(`${name} ${value} ✓`) : toast(j.error || j.reply || "Lỗi", true);
+  await refresh(); return j.ok;
+}
+function bits(el, v) { el.querySelectorAll(".tog").forEach(b => b.classList.toggle("on", !!(v >> b.dataset.bit & 1))); }
+async function refresh() {
+  try {
+    const j = await (await fetch("/api/status")).json();
+    if (!j.ok) throw new Error(j.error);
+    S = j.s; $("conn").className = "conn on"; $("conn").textContent = `${j.port} · ${S.ip}`;
+    $("do3").textContent = S.do3; $("do3").className = "do3-" + S.do3;
+    $("pcs").textContent = S.pcs_status === "1" ? "Chạy" : "Dừng";
+    $("pac").textContent = (S.p_ac / 1000).toFixed(1) + " kW";
+    $("soc").textContent = S.soc; $("temp").textContent = S.cab_temp + " °C"; $("hum").textContent = S.hum + " %";
+    $("hvac").textContent = (S.cooling === "1" ? "Bật" : "Tắt") + " / " + (S.dehum === "1" ? "Bật" : "Tắt");
+    bits($("di"), +S.di_flags); bits($("bms"), +S.bms_flags);
+    $("hvacf").classList.toggle("on", S.hvac_fault === "1");
+  } catch (e) { $("conn").className = "conn"; $("conn").textContent = e.message || "Mất kết nối"; }
+}
+for (const [id, key, name] of [["di", "di_flags", "di"], ["bms", "bms_flags", "bms"]])
+  $(id).querySelectorAll(".tog").forEach(b => b.onclick = () => cmd(name, (+S[key]) ^ (1 << b.dataset.bit)));
+$("hvacf").onclick = () => cmd("hvac_fault", S.hvac_fault === "1" ? 0 : 1);
+document.querySelectorAll("button.go").forEach(b => b.onclick = () => cmd(b.dataset.cmd, +$("v-" + b.dataset.cmd).value));
+$("reset").onclick = async () => { for (const [c, v] of [["di", 0], ["bms", 3], ["heat", 0], ["humidity", 65], ["hvac_fault", 0], ["load", 0]]) await cmd(c, v); };
+refresh(); setInterval(refresh, 1500);
+</script>
+</body>

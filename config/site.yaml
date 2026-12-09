@@ -1,0 +1,32 @@
+version: 1
+pcs: {host: 192.168.10.50, port: 502, unit: 1}
+bms: {host: 192.168.10.50, port: 502, unit: 2}
+di:
+  type: modbus
+  host: 192.168.10.50
+  port: 502
+  unit: 3
+meter: {port: /dev/ttyUSB0, baud: 9600, unit: 1}
+gpio: {chip: /dev/gpiochip0, line: 17, active_low: true}
+paths:
+  runtime: /run/zoe-ems
+  database: /var/lib/zoe-ems
+# Audit retention: routine rows (pcs_result, manual_request, ...) vs protection events (fault, mode, enable, lease).
+audit: {routine_days: 3, keep_days: 90, max_rows: 300000, interval_s: 3600}
+ipc: {core_user: zoe-ems-core, guard_user: zoe-ems-guard}
+strategy:
+  peak_target_w: 10000
+  ramp_w_per_cycle: 50000
+  timezone: Asia/Ho_Chi_Minh
+  # L4 soft SOC stop: power tapers linearly to 0 within this many percent of min_soc/max_soc.
+  soc_taper_pct: 3
+  # Peak shaving recharges when load < peak_target_w - recharge_band_w (hysteresis).
+  recharge: false
+  recharge_band_w: 2000
+  recharge_max_w: 5000
+  schedule: []
+
+# M5: device profile in zoe_ems/profiles/ (provisional ZOE 261 map until the real one is available)
+profile: zoe261_bench
+# Cabinet cooling/dehumidifier on the meter's RS485 bus (enable when the device exists):
+# hvac: {unit: 3, cooling_on_c: 32, cooling_off_c: 28, dehum_on_pct: 70, dehum_off_pct: 60, interval_s: 2}

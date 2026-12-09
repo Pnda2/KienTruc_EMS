@@ -1,0 +1,63 @@
+# Device profile "ZOE 261" - PROVISIONAL (M5). Mirrors the register map of the ESP32 bench simulator
+# (docs/ESP_SIMULATOR_CONTRACT.md). Replace this file with the real ZOE 261 map when the mentor
+# provides it: Core decodes every device only through this file.
+#
+# field types: u16, s16, s32 (two words, high first), bits (flags word; "mask" = every defined bit).
+# div: divide the raw value; allowed: list of valid raw values; min: lowest valid decoded value.
+# A value outside allowed/mask/min makes the sample invalid (Safety: <DEVICE>_DATA_INVALID).
+name: ZOE 261 (bench, provisional)
+components:
+  pcs:
+    critical: true
+    address: 0
+    count: 12
+    fields:
+      status: {offset: 0, type: u16, unit: code, sign: "0 stopped, 1 running, 2 fault", allowed: [0, 1, 2]}
+      g2: {offset: 1, type: s32, unit: W, sign: "+ discharge"}
+      g4: {offset: 3, type: s32, unit: W, sign: "+ discharge"}
+      p_ac: {offset: 5, type: s32, unit: W, sign: "+ discharge"}
+      p_dc: {offset: 7, type: s32, unit: W, sign: "+ discharge"}
+      pack_v: {offset: 9, type: u16, div: 10, unit: V, sign: magnitude}
+      pack_i: {offset: 10, type: s16, div: 10, unit: A, sign: "+ discharge"}
+      command_echo: {offset: 11, type: u16, unit: count, sign: uint16}
+    write: {address: 32, codes: {STOP: 0, START: 1, SET_P: 2, KEEPALIVE: 3}}
+  bms:
+    critical: true
+    address: 0
+    count: 10
+    fields:
+      flags: {offset: 0, type: bits, mask: 7, bits: {allow_charge: [0, true permitted],
+                                                       allow_discharge: [1, true permitted], trip: [2, true trip]}}
+      soc: {offset: 1, type: u16, div: 10, unit: "%", sign: magnitude}
+      min_cell: {offset: 2, type: u16, div: 1000, unit: V, sign: magnitude}
+      max_cell: {offset: 3, type: u16, div: 1000, unit: V, sign: magnitude}
+      temp: {offset: 4, type: s16, div: 10, unit: "°C", sign: signed}
+      limit_charge: {offset: 5, type: s32, unit: W, sign: magnitude, min: 0}
+      limit_discharge: {offset: 7, type: s32, unit: W, sign: magnitude, min: 0}
+      min_temp: {offset: 9, type: s16, div: 10, unit: "°C", sign: signed}
+  meter:
+    critical: true
+    address: 0
+    count: 4
+    fields:
+      p_grid: {offset: 0, type: s32, unit: W, sign: "+ import"}
+      sequence: {offset: 2, type: u16, unit: count, sign: uint16 sample counter}
+      flags: {offset: 3, type: bits, mask: 1, bits: {sign_ok: [0, true polarity verified]}}
+  di:
+    critical: true
+    address: 0
+    count: 1
+    fields:
+      flags: {offset: 0, type: bits, mask: 15, bits: {fire: [0, true trip], gas: [1, true trip],
+                                                        flood: [2, true trip], mccb: [3, true trip]}}
+  hvac:  # cabinet cooling + dehumidifier, RS485 (supervised, not safety-critical)
+    critical: false
+    address: 0
+    count: 4
+    fields:
+      temp: {offset: 0, type: s16, div: 10, unit: "°C", sign: cabinet air}
+      humidity: {offset: 1, type: u16, div: 10, unit: "%", sign: relative humidity}
+      flags: {offset: 2, type: bits, mask: 7, bits: {cooling: [0, true running], dehum: [1, true running],
+                                                       fault: [2, true fault]}}
+      command: {offset: 3, type: u16, unit: bits, sign: "bit0 cooling, bit1 dehumidifier"}
+    write: {address: 3, bits: {cooling: 0, dehum: 1}}
