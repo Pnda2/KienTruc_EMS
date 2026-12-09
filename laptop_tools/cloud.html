@@ -30,6 +30,36 @@ button.run { background:var(--accent); border-color:var(--accent); color:#fff; }
 table { width:100%; border-collapse:collapse; font-size:.82rem; } td { padding:.3rem .4rem; border-top:1px solid var(--line); vertical-align:top; }
 td:first-child { white-space:nowrap; color:var(--muted); width:5rem; } td:nth-child(2) { font-weight:600; white-space:nowrap; }
 .ev { max-height:220px; overflow:auto; }
+:root { --hdr: linear-gradient(90deg,#1e1b4b,#4c1d95); }
+/* ---- giao diện mức 1 (chỉ CSS) ---- */
+:root { --shadow: 0 1px 2px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.06); --ring: 0 0 0 3px rgba(37,99,235,.25); }
+body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.top { background: var(--hdr); box-shadow: 0 2px 10px rgba(0,0,0,.18); position: sticky; top: 0; z-index: 5; }
+.top b { font-size: 1.02rem; }
+.card { box-shadow: var(--shadow); border-radius: 14px; transition: box-shadow .2s; }
+.card:hover { box-shadow: 0 2px 4px rgba(15,23,42,.06), 0 10px 26px rgba(15,23,42,.09); }
+h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tile, .cab { background: linear-gradient(180deg, var(--card), var(--bg)); transition: transform .15s, border-color .15s; }
+.tile:hover, .cab:hover { transform: translateY(-1px); border-color: var(--accent); }
+.tile small { text-transform: uppercase; letter-spacing: .05em; }
+button, .tog { transition: background .15s, border-color .15s, box-shadow .15s, transform .05s; }
+button:hover:not(:disabled), .tog:hover { border-color: var(--accent); }
+button:active:not(:disabled), .tog:active { transform: translateY(1px); }
+button:focus-visible, .tog:focus-visible, input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+button.run, button.go { box-shadow: 0 2px 6px rgba(37,99,235,.35); }
+button.run:hover, button.go:hover { filter: brightness(1.08); }
+button.stop { box-shadow: 0 2px 8px rgba(220,38,38,.45); letter-spacing: .05em; }
+button.stop:hover { background: #b91c1c; }
+.conn { padding: .2rem .6rem; border-radius: 999px; background: rgba(255,255,255,.08); }
+.conn.on::before { box-shadow: 0 0 0 3px rgba(34,197,94,.3); }
+.pill { letter-spacing: .02em; }
+.toast { box-shadow: 0 10px 30px rgba(0,0,0,.25); border-radius: 10px; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0b1220; --card:#111a2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#1f2a44;
+    --good-bg:#052e1a; --bad-bg:#3b0d0d; --warn-bg:#3a2a05; --good:#4ade80; --bad:#f87171; --warn:#fbbf24; }
+  button, .tog, button.reset, input { background: #0f172a; color: var(--ink); }
+  .job { background: #1e1b4b; }
+}
 </style>
 </head>
 <body>
