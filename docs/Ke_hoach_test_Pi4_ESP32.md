@@ -336,3 +336,28 @@ Trạng thái bench sau test: MAINTENANCE, không FAULT, ESP `di 0`, `heat 0`, `
 - Unit test trên Pi: 85 bài OK (8 bỏ qua).
 - Kịch bản tổng: 16/16 PASS (Web, Bench, LOCAL 15 kW, báo cháy, Station 40 kW, chống giành lease, Station trả lease ngay khi dừng, Cloud 10 kW, STOP).
 - Tab Cập nhật trên Pi: engineer bị từ chối (409, có lý do); admin cài gói ký số vào slot trống; cài lại cùng bản bị từ chối ("not newer"); gói bị sửa payload bị từ chối ("payload hash mismatch"); quay về slot kia OK.
+
+## Kiểm thử lại ngày 2026-12-10 (bản 1.20261210.9681, slot a)
+
+**Sự cố trước khi test.** ESP đổi IP từ .103 sang **192.168.4.104** do DHCP cấp lại; địa chỉ .103 nay thuộc một thiết bị khác (MAC khác). Lúc đó Pi không đọc được PCS, BMS, DI và chốt FAULT `PCS_COMMAND_UNKNOWN`; chỉ công tơ RS485 vẫn đọc được.
+- Đã sửa `config/site.bench.yaml`, cấu hình trên Pi lên v9.
+- Nên đặt DHCP reservation cho MAC `f8:b3:b7:2a:bc:a8`.
+
+**Deploy:** `deploy_pi4.sh --package --bench-config`.
+- Gói ký bằng khóa 7c7c09e3d7a317b6, cài vào slot a, qua kiểm tra sức khỏe.
+- Mã nguồn cũ trên Pi được giữ ở `~/zoe-ems-phase1.old-20261210-094144`.
+- Thêm `.gitattributes` để file chạy trên Pi giữ xuống dòng LF và script `.sh` có quyền thực thi. Trên Windows, `git archive` đã đổi file sang CRLF làm Pi chạy hỏng script.
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Unit test trên Pi | 85 bài OK (8 bỏ qua) |
+| Preflight | READY 15/15 (sau khi reset FAULT cũ) |
+| Kênh dữ liệu | PCS, BMS, DI, HVAC, công tơ đều GOOD |
+| Web mới (giao diện mức 2) | Pi phục vụ `app.css`/`app.js` mới |
+| Kịch bản tổng | 16/16 PASS: Web, Bench, LOCAL 15 kW, báo cháy → `DI_FIRE` + DO3 LOW, Station 40 kW (tủ thật 14,6 kW, tủ ảo 21,7 / 3,6 kW), Cloud không giành lease của Station, Station trả lease ngay, Cloud 10 kW và tự trả lease, STOP không cần đăng nhập |
+| Cập nhật qua Web | Engineer bị từ chối (409). Admin cài 1.20261210.10189 vào slot b. Cài lại cùng bản bị từ chối ("not newer"). Gói bị sửa 1 byte payload bị từ chối ("payload hash mismatch"). Rollback về slot a OK. |
+
+**Trạng thái bench sau test:**
+- Pi chạy 1.20261210.9681 ở slot a; slot b là gói thử 1.20261210.10189.
+- Tủ ở MAINTENANCE, không FAULT.
+- ESP ở trạng thái chuẩn (`di 0`, `bms 3`).
