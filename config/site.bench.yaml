@@ -4,11 +4,11 @@
 #   peak target 60 kW with ESP load 80 kW -> AUTO discharges about 20 kW
 # ESP IP comes from DHCP; reserve it on the router or update the three hosts below.
 version: 1
-pcs: {host: 192.168.4.103, port: 502, unit: 1}
-bms: {host: 192.168.4.103, port: 502, unit: 2}
+pcs: {host: 192.168.4.104, port: 502, unit: 1}
+bms: {host: 192.168.4.104, port: 502, unit: 2}
 di:
   type: modbus
-  host: 192.168.4.103
+  host: 192.168.4.104
   port: 502
   unit: 3
 meter: {port: /dev/ttyAMA0, baud: 9600, parity: E, unit: 1}

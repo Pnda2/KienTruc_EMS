@@ -38,7 +38,7 @@ Bench mô phỏng **một tủ pin**, cùng với **trạm** quản lý nhiều 
              │ cáp USB (COM15)                                            │ Modbus qua WiFi
              ▼                                                            ▼
        ┌──────────────────────────────────────────────────────────────────────┐
-       │ ESP32 (192.168.4.103) = giả lập PCS (bộ biến đổi), BMS (pin), cảm biến │
+       │ ESP32 (192.168.4.104) = giả lập PCS (bộ biến đổi), BMS (pin), cảm biến │
        │ cháy/khí/ngập, đồng hồ lưới, điều hòa – hút ẩm                         │
        └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -98,7 +98,7 @@ Chỉ người đứng tại tủ (Web EMS) mới **đổi được chế độ*
 ## 3. Bật hệ thống
 
 ### Bước 1: Bật phần cứng
-1. Cắm ESP32 vào laptop bằng cáp USB. ESP tự kết nối WiFi và lấy IP 192.168.4.103.
+1. Cắm ESP32 vào laptop bằng cáp USB. ESP tự kết nối WiFi và lấy IP 192.168.4.104.
 2. Bật Pi. Các dịch vụ tự chạy sau khoảng 30 giây.
 
 ### Bước 2: Kiểm tra Pi sẵn sàng (không bắt buộc, nên làm)
@@ -249,7 +249,7 @@ Mọi sự kiện đều được ghi lại: ai đổi chế độ, ai cấp lea
 | | Nhập số rồi bấm **Đặt** | Gửi giá trị xuống ESP |
 | | **↺ Về trạng thái chuẩn** | Tắt mọi báo động, BMS bình thường, độ ẩm 65 %, không nhiệt thêm, tải 0. **Bấm sau mỗi lần thử.** |
 
-Góc trên bên phải hiện `COM15 · 192.168.4.103` khi đã kết nối với ESP. Nếu hiện lỗi, kiểm tra cáp USB và tắt Serial Monitor.
+Góc trên bên phải hiện `COM15 · 192.168.4.104` khi đã kết nối với ESP. Nếu hiện lỗi, kiểm tra cáp USB và tắt Serial Monitor.
 
 ---
 
